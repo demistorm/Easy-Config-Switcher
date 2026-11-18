@@ -1,7 +1,6 @@
 package win.demistorm.easyconfigswitcher.client;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import win.demistorm.easyconfigswitcher.EasyConfigSwitcher;
@@ -14,7 +13,7 @@ import java.util.function.Consumer;
 public class PresetButtonWidget {
 
     private final Preset preset;
-    private final Button button;
+    private final PresetButton button;
     private final Consumer<String> onShutdown;
     private final Runnable onEnterConfirmState;
 
@@ -34,13 +33,8 @@ public class PresetButtonWidget {
             message = Component.literal(preset.getName());
         }
 
-        this.button = Button.builder(
-                message,
-                btn -> handleClick()
-        )
-        .bounds(x, y, width, height)
-        .tooltip(createNormalTooltip())
-        .build();
+        this.button = new PresetButton(x, y, width, height, message, btn -> handleClick());
+        this.button.setTooltip(createNormalTooltip());
     }
 
     private void handleClick() {
@@ -113,7 +107,7 @@ public class PresetButtonWidget {
         }
     }
 
-    public Button getButton() {
+    public PresetButton getButton() {
         return button;
     }
 

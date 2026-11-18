@@ -1,3 +1,7 @@
+# Version 2.1.0
+- Switched title screen buttons to renderable widgets (allows editing with FancyMenu)
+- 
+
 # Version 2.0.0
 ### Moved new presets to a base/diff design
 "Base" preset (has a filled in star icon to the left of its name) contains a full copy of the saved 

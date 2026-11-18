@@ -3,6 +3,7 @@ package win.demistorm.easyconfigswitcher.mixin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -108,12 +109,22 @@ public abstract class TitleScreenMixin {
                 EasyConfigSwitcher.LOGGER.debug("Created preset button '{}' at ({}, {})", preset.getName(), buttonX, buttonY);
 
                 ecs$presetButtons.add(widget);
+                ((ScreenAccessor) this).invokeAddRenderableOnly(widget.getButton());
 
                 col++;
                 if (col >= COLUMNS) {
                     col = 0;
                     row++;
                 }
+            }
+
+            if (!ecs$buttonsAtTop) {
+                Font font = Minecraft.getInstance().font;
+                Component label = Component.literal(ModConfig.getTitleLabel());
+                int labelWidth = font.width(label);
+                int labelX = screen.width / 2 - labelWidth / 2;
+                ((ScreenAccessor) this).invokeAddRenderableOnly(
+                        new StringWidget(labelX, ecs$labelY, labelWidth, font.lineHeight, label, font));
             }
 
             EasyConfigSwitcher.LOGGER.debug("Added {} preset buttons to title screen", ecs$presetButtons.size());
@@ -130,24 +141,18 @@ public abstract class TitleScreenMixin {
         }
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
-    private void ecs$renderLabel(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void ecs$handleMouseClick(MouseButtonEvent mouseButtonEvent, boolean bl, CallbackInfoReturnable<Boolean> cir) {
+        for (PresetButtonWidget widget : ecs$presetButtons) {
+            if (widget.getButton().mouseClicked(mouseButtonEvent, bl)) {
+                cir.setReturnValue(true);
+                return;
+            }
+        }
     }
 
     @Inject(method = "render", at = @At("RETURN"))
-    private void ecs$renderButtonsOnTop(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-        if (!ecs$presetButtons.isEmpty() && !ecs$buttonsAtTop) {
-            Font font = Minecraft.getInstance().font;
-            Component label = Component.literal(ModConfig.getTitleLabel());
-            int labelWidth = font.width(label);
-            int labelX = ((Screen) (Object) this).width / 2 - labelWidth / 2;
-            guiGraphics.drawString(font, label, labelX, ecs$labelY, 0xFFFFFFFF);
-        }
-
-        for (PresetButtonWidget widget : ecs$presetButtons) {
-            widget.getButton().render(guiGraphics, mouseX, mouseY, partialTick);
-        }
-
+    private void ecs$handleClickOutside(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         double scaledMouseX = mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth();
         double scaledMouseY = mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight();
@@ -163,16 +168,6 @@ public abstract class TitleScreenMixin {
         if (!overAnyButton && mc.mouseHandler.isLeftPressed()) {
             for (PresetButtonWidget widget : ecs$presetButtons) {
                 widget.onClickOutside();
-            }
-        }
-    }
-
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void ecs$handleMouseClick(MouseButtonEvent mouseButtonEvent, boolean bl, CallbackInfoReturnable<Boolean> cir) {
-        for (PresetButtonWidget widget : ecs$presetButtons) {
-            if (widget.getButton().mouseClicked(mouseButtonEvent, bl)) {
-                cir.setReturnValue(true);
-                return;
             }
         }
     }
