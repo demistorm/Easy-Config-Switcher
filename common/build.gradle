@@ -20,6 +20,9 @@ loom {
 dependencies {
     modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
 
+    // FancyMenu API for compat
+    modCompileOnly "maven.modrinth:fancymenu:${rootProject.fancymenu_version}"
+
     // Diff engine for preset delta merges (bundled via shadowlib in loader modules)
     compileOnly "io.github.java-diff-utils:java-diff-utils:4.15"
 

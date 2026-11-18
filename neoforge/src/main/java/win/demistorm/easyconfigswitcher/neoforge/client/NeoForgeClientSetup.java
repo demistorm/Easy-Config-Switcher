@@ -6,6 +6,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.fml.ModLoadingContext;
 import win.demistorm.easyconfigswitcher.EasyConfigSwitcher;
 import win.demistorm.easyconfigswitcher.client.ConfigScreen;
+import win.demistorm.easyconfigswitcher.client.FancyMenuCompat;
 import win.demistorm.easyconfigswitcher.config.ModConfig;
 
 public class NeoForgeClientSetup {
@@ -21,6 +22,7 @@ public class NeoForgeClientSetup {
         EasyConfigSwitcher.LOGGER.info("Easy Config Switcher client initialization starting");
 
         ModConfig.load();
+        FancyMenuCompat.init();
 
         EasyConfigSwitcher.LOGGER.info("Easy Config Switcher client initialization complete");
     }

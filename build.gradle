@@ -37,6 +37,12 @@ subprojects {
             url = "https://maven.terraformersmc.com/"
         }
 
+        // Modrinth maven for FancyMenu compat
+        maven {
+            name = "Modrinth"
+            url = "https://api.modrinth.com/maven"
+        }
+
         // Architectury Maven for cross-loader utilities
         maven {
             name = "Architectury"

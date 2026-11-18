@@ -34,7 +34,8 @@
     "fabric-api": "*"
   },
   "suggests": {
-    "modmenu": "*"
+    "modmenu": "*",
+    "fancymenu": "*"
   },
   "custom": {
     "modmenu": {

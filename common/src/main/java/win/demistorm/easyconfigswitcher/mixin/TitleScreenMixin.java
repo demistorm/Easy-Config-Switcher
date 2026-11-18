@@ -3,7 +3,6 @@ package win.demistorm.easyconfigswitcher.mixin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -16,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import win.demistorm.easyconfigswitcher.EasyConfigSwitcher;
 import win.demistorm.easyconfigswitcher.PresetManager;
+import win.demistorm.easyconfigswitcher.client.FancyMenuCompat;
 import win.demistorm.easyconfigswitcher.client.PresetButtonWidget;
 import win.demistorm.easyconfigswitcher.config.ModConfig;
 
@@ -98,7 +98,6 @@ public abstract class TitleScreenMixin {
                         buttonY,
                         buttonWidth,
                         BUTTON_HEIGHT,
-                        this::ecs$handleShutdown,
                         () -> {
                             for (PresetButtonWidget w : ecs$presetButtons) {
                                 w.reset();
@@ -124,7 +123,7 @@ public abstract class TitleScreenMixin {
                 int labelWidth = font.width(label);
                 int labelX = screen.width / 2 - labelWidth / 2;
                 ((ScreenAccessor) this).invokeAddRenderableOnly(
-                        new StringWidget(labelX, ecs$labelY, labelWidth, font.lineHeight, label, font));
+                        FancyMenuCompat.createLabel(labelX, ecs$labelY, labelWidth, font.lineHeight, label, font));
             }
 
             EasyConfigSwitcher.LOGGER.debug("Added {} preset buttons to title screen", ecs$presetButtons.size());
@@ -170,12 +169,6 @@ public abstract class TitleScreenMixin {
                 widget.onClickOutside();
             }
         }
-    }
-
-    @Unique
-    private void ecs$handleShutdown(String message) {
-        EasyConfigSwitcher.LOGGER.info("Shutting down game: {}", message);
-        Minecraft.getInstance().stop();
     }
 
     @Unique

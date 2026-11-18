@@ -3,27 +3,21 @@ package win.demistorm.easyconfigswitcher.client;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import win.demistorm.easyconfigswitcher.EasyConfigSwitcher;
-import win.demistorm.easyconfigswitcher.PresetManager;
 import win.demistorm.easyconfigswitcher.config.ModConfig;
 import win.demistorm.easyconfigswitcher.config.Preset;
-
-import java.util.function.Consumer;
 
 public class PresetButtonWidget {
 
     private final Preset preset;
     private final PresetButton button;
-    private final Consumer<String> onShutdown;
     private final Runnable onEnterConfirmState;
 
     private boolean inConfirmState = false;
     private long confirmStateStartTime = 0;
     private static final long CONFIRM_TIMEOUT_MS = 3000;
 
-    public PresetButtonWidget(Preset preset, int x, int y, int width, int height, Consumer<String> onShutdown, Runnable onEnterConfirmState) {
+    public PresetButtonWidget(Preset preset, int x, int y, int width, int height, Runnable onEnterConfirmState) {
         this.preset = preset;
-        this.onShutdown = onShutdown;
         this.onEnterConfirmState = onEnterConfirmState;
 
         Component message;
@@ -33,18 +27,13 @@ public class PresetButtonWidget {
             message = Component.literal(preset.getName());
         }
 
-        this.button = new PresetButton(x, y, width, height, message, btn -> handleClick());
+        this.button = FancyMenuCompat.createPresetButton(x, y, width, height, message, btn -> handleClick(), preset.getName());
         this.button.setTooltip(createNormalTooltip());
     }
 
     private void handleClick() {
         if (inConfirmState) {
-            String result = PresetManager.applyOnRestart(preset.getName());
-            if (result.startsWith("SHUTDOWN:")) {
-                String message = result.substring("SHUTDOWN:".length());
-                onShutdown.accept(message);
-            } else {
-                EasyConfigSwitcher.LOGGER.info(result);
+            if (!PresetApplier.applyAndShutdown(preset.getName())) {
                 exitConfirmState();
             }
         } else {

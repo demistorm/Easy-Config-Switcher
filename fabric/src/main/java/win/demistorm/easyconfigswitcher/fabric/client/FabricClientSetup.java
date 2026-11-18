@@ -6,6 +6,7 @@ import net.fabricmc.api.ClientModInitializer;
 import win.demistorm.easyconfigswitcher.EasyConfigSwitcher;
 import win.demistorm.easyconfigswitcher.config.ModConfig;
 import win.demistorm.easyconfigswitcher.client.ConfigScreen;
+import win.demistorm.easyconfigswitcher.client.FancyMenuCompat;
 
 public class FabricClientSetup implements ClientModInitializer {
 
@@ -14,6 +15,7 @@ public class FabricClientSetup implements ClientModInitializer {
         EasyConfigSwitcher.LOGGER.info("Easy Config Switcher client initialization starting");
 
         ModConfig.load();
+        FancyMenuCompat.init();
 
         EasyConfigSwitcher.LOGGER.info("Easy Config Switcher client initialization complete");
     }
