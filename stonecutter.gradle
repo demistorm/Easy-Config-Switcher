@@ -1,0 +1,90 @@
+plugins {
+    id "dev.kikugie.stonecutter"
+    id "dev.architectury.loom" version "1.17.495" apply false
+    id "dev.architectury.loom-no-remap" version "1.17.495" apply false
+    id "architectury-plugin" version "3.5-SNAPSHOT" apply false
+    id "com.gradleup.shadow" version "9.4.3" apply false
+}
+
+stonecutter.active "1.21.11" /* [SC] DO NOT EDIT */
+
+def loaderNodePaths = [:]
+stonecutter.tree.getBranches().each { branch ->
+    def branchName = branch.getId()
+    if (branchName.isEmpty()) return
+    branch.getNodes().each { node ->
+        def mcVersion = node.getMetadata().getVersion()
+        loaderNodePaths.put(mcVersion, loaderNodePaths.getOrDefault(mcVersion, []))
+        loaderNodePaths[mcVersion] << ":${branchName}:${mcVersion}:buildAndCollect"
+    }
+}
+
+def testTasks = []
+stonecutter.tree.getBranches().each { branch ->
+    if (!branch.getId().isEmpty()) return
+    branch.getNodes().each { node ->
+        testTasks << ":${node.getMetadata().getVersion()}:test"
+    }
+}
+
+loaderNodePaths.each { mcVersion, paths ->
+    tasks.register("build-${mcVersion}") {
+        group = "build version"
+        description = "Builds every loader for Minecraft ${mcVersion} into build/dist"
+        dependsOn paths
+        dependsOn ":${mcVersion}:test"
+    }
+}
+
+tasks.register("buildAll") {
+    group = "build version"
+    description = "Builds every loader for every Minecraft version into build/dist"
+    dependsOn loaderNodePaths.values().flatten()
+    dependsOn testTasks
+}
+
+def nodeCleans = []
+stonecutter.tree.getBranches().each { branch ->
+    def prefix = branch.getId().isEmpty() ? "" : ":${branch.getId()}"
+    branch.getNodes().each { node ->
+        nodeCleans << "${prefix}:${node.getMetadata().getVersion()}:clean"
+    }
+}
+tasks.register("clean") {
+    group = "build version"
+    description = "Cleans every node build and the collected dist output"
+    dependsOn nodeCleans
+    doLast { rootProject.delete(rootProject.layout.buildDirectory) }
+}
+
+def compileTasks = []
+stonecutter.tree.getBranches().each { branch ->
+    def prefix = branch.getId().isEmpty() ? "" : ":${branch.getId()}"
+    branch.getNodes().each { node ->
+        compileTasks << "${prefix}:${node.getMetadata().getVersion()}:compileJava"
+    }
+}
+
+tasks.register("compileAll") {
+    group = "build version"
+    description = "Compiles every node without building jars"
+    dependsOn compileTasks
+}
+
+gradle.projectsEvaluated {
+    def transforms = []
+    stonecutter.tree.getBranches().each { branch ->
+        if (!branch.getId().isEmpty()) return
+        branch.getNodes().each { node ->
+            def nodeProject = rootProject.findProject(":${node.getMetadata().getVersion()}")
+            if (nodeProject == null) return
+            ["transformProductionFabric", "transformProductionForge", "transformProductionNeoForge"].each { name ->
+                def transformTask = nodeProject.tasks.findByName(name)
+                if (transformTask != null) transforms << transformTask
+            }
+        }
+    }
+    transforms.eachWithIndex { transformTask, i ->
+        if (i > 0) transformTask.mustRunAfter(transforms[0..<i])
+    }
+}

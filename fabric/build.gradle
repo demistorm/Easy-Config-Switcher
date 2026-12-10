@@ -1,127 +1,218 @@
-// Fabric module build configuration for EasyConfigSwitcher
-// This module contains Fabric-specific implementations and runtime dependencies
-// All common config switching logic is in the common module - this just handles Fabric integration
+apply from: rootProject.file("replacements.gradle")
 
-plugins {
-    // Shadow plugin for bundling common module
-    id 'com.gradleup.shadow' version '9.4.3'
+def commonNodeProps = new Properties()
+def commonNodeFile = rootProject.file("versions/${project.name}/gradle.properties")
+if (commonNodeFile.exists()) commonNodeFile.withInputStream { commonNodeProps.load(it) }
+def nodeProp = { String key ->
+    (project.findProperty(key) ?: commonNodeProps.getProperty(key) ?: "").toString()
+}
+def noRemap = nodeProp("no_remap").toBoolean()
+def javaVersion = Integer.parseInt(nodeProp("java_version"))
+def minecraftDep = noRemap ? ">=${project.name}" : project.name
+def commonProject = rootProject.findProject(":${project.name}")
+
+apply plugin: noRemap ? "dev.architectury.loom-no-remap" : "dev.architectury.loom"
+apply plugin: "architectury-plugin"
+apply plugin: "com.gradleup.shadow"
+
+java {
+    withSourcesJar()
 }
 
-// Configure Architectury for this Fabric module
+version = "${project.name}-${rootProject.mod_version}"
+group = rootProject.maven_group + ".fabric"
+base {
+    archivesName = rootProject.archives_base_name + "-fabric"
+}
+
 architectury {
     platformSetupLoomIde()
     fabric()
 }
 
-// Set loader-specific archive name for better organization
-base {
-    archivesName = rootProject.archives_base_name + "-fabric"
+def mixinsSource = rootProject.file("src/main/resources/easyconfigswitcher.mixins.json")
+def processedMixins = stonecutter.process(mixinsSource, "build/processed/easyconfigswitcher.mixins.json")
+
+def processMixins = tasks.register("processMixinConfig") {
+    inputs.file(mixinsSource)
+    outputs.file(processedMixins)
+    doLast { stonecutter.process(mixinsSource, "build/processed/easyconfigswitcher.mixins.json") }
 }
 
-// Loom configuration for the Fabric module
 loom {
-    // Access widener
-    def aw = project(":common").file("src/main/resources/easyconfigswitcher.accesswidener")
-    if (aw.exists()) {
-        accessWidenerPath.set(aw)
-    }
+    silentMojangMappingsLicense()
+}
+
+tasks.matching { it.name == "processResources" }.configureEach {
+    dependsOn processMixins
 }
 
 configurations {
-    // Common module configuration
     common
-    shadowCommon // Don't use shadow from the shadow plugin because we don't want IDEA to index this
-    shadowLib // External libraries bundled into the final jar
+    shadowCommon
+    shadowLib
 
-    // Build configuration inheritance
     compileClasspath.extendsFrom common, shadowLib
     runtimeClasspath.extendsFrom common, shadowLib
     developmentFabric.extendsFrom common
 }
 
-sourceSets {
-    main {
-        compileClasspath += sourceSets.main.compileClasspath
+repositories {
+    mavenLocal()
+    mavenCentral()
+    maven {
+        name = "Terraformers"
+        url = "https://maven.terraformersmc.com/"
+    }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
     }
 }
 
 dependencies {
-    // Core Fabric dependencies
-    modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
-    modApi "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+    minecraft "com.mojang:minecraft:${project.name}"
 
-    // Include the common module with all our shared logic
-    common(project(path: ":common", configuration: "namedElements")) { transitive = false }
-    shadowCommon(project(path: ":common", configuration: "transformProductionFabric")) { transitive = false }
+    if (!noRemap) {
+        mappings loom.layered() {
+            officialMojangMappings()
+        }
+    }
 
-    // Mod Menu integration for Fabric users
-    modCompileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+    def fabricLoader = "net.fabricmc:fabric-loader:${nodeProp('fabric_loader_version')}"
+    def fabricApi = "net.fabricmc.fabric-api:fabric-api:${nodeProp('fabric_api_version')}"
+    def modmenu = "com.terraformersmc:modmenu:${nodeProp('modmenu_version')}"
 
-    // Diff engine bundled into the jar
+    if (noRemap) {
+        implementation fabricLoader
+        api fabricApi
+        compileOnly modmenu
+        runtimeOnly modmenu
+    } else {
+        modImplementation fabricLoader
+        modApi fabricApi
+        modCompileOnly modmenu
+    }
+
+    if (noRemap) {
+        common(commonProject) { transitive = false }
+    } else {
+        common(project(path: commonProject.path, configuration: "namedElements")) { transitive = false }
+    }
+    shadowCommon(project(path: commonProject.path, configuration: "transformProductionFabric")) { transitive = false }
+
     shadowLib "io.github.java-diff-utils:java-diff-utils:4.15"
 }
 
-// Process resources and expand version placeholders
 processResources {
     inputs.property "version", project.version
-    inputs.property "minecraft_version", rootProject.minecraft_version
-    inputs.property "fabric_loader_version", rootProject.fabric_loader_version
+    inputs.property "minecraft_dep", minecraftDep
+    inputs.property "java_dep", nodeProp("java_dep")
+    inputs.property "fabric_loader_version", nodeProp("fabric_loader_version")
 
     filesMatching("fabric.mod.json") {
-        // Use simple text replacement instead of expand to avoid $ escaping issues
         filter { line ->
             line
                 .replace('${version}', project.version.toString())
-                .replace('${minecraft_version}', rootProject.minecraft_version.toString())
-                .replace('${fabric_loader_version}', rootProject.fabric_loader_version.toString())
+                .replace('${minecraft_dep}', minecraftDep.toString())
+                .replace('${java_dep}', nodeProp("java_dep").toString())
+                .replace('${fabric_loader_version}', nodeProp("fabric_loader_version").toString())
         }
+    }
+
+    from(processMixins)
+}
+
+if (noRemap) {
+    jar {
+        archiveClassifier = "raw"
+    }
+
+    shadowJar {
+        dependsOn jar
+        exclude "architectury.common.json"
+        mainSpec.sourcePaths.clear()
+        from(zipTree(jar.archiveFile))
+        configurations = [project.configurations.shadowCommon, project.configurations.shadowLib]
+        relocate "com.github.difflib", "win.demistorm.easyconfigswitcher.shadow.difflib"
+        archiveClassifier = null
+    }
+
+    configurations {
+        apiElements {
+            outgoing.artifacts.clear()
+            outgoing.artifact(shadowJar)
+        }
+        runtimeElements {
+            outgoing.artifacts.clear()
+            outgoing.artifact(shadowJar)
+        }
+    }
+} else {
+    jar {
+        archiveClassifier = "dev"
+    }
+
+    shadowJar {
+        exclude "architectury.common.json"
+        configurations = [project.configurations.shadowCommon, project.configurations.shadowLib]
+        relocate "com.github.difflib", "win.demistorm.easyconfigswitcher.shadow.difflib"
+        archiveClassifier = "dev-shadow"
+    }
+
+    remapJar {
+        input = shadowJar.archiveFile
+        dependsOn shadowJar
+        archiveClassifier = null
     }
 }
 
-// Configure shadow JAR for including common module and difflib
-shadowJar {
-    exclude "architectury.common.json"
-    configurations = [project.configurations.shadowCommon, project.configurations.shadowLib]
-    relocate "com.github.difflib", "win.demistorm.easyconfigswitcher.shadow.difflib"
-    archiveClassifier = "dev-shadow"
-}
-
-// Remap shadow JAR to proper Fabric format
-remapJar {
-    input.set shadowJar.archiveFile
-    dependsOn shadowJar
-    archiveClassifier = null
-}
-
-// Configure regular JAR for development
-jar {
-    archiveClassifier = "dev"
-}
-
-// Configure sources JAR to include common module sources
 sourcesJar {
-    def commonSources = project(":common").sourcesJar
+    def commonSources = commonProject.tasks.named("sourcesJar")
     dependsOn commonSources
-    from commonSources.archiveFile.map { zipTree(it) }
+    from(commonSources.flatMap { it.archiveFile }.map { zipTree(it) })
 }
 
-// Configure Java components for publishing
 components.java {
     withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
         skip()
     }
 }
 
-// Publishing configuration for Fabric builds
-publishing {
-    publications {
-        mavenFabric(MavenPublication) {
-            artifactId = rootProject.archives_base_name + "-" + project.name
-            from components.java
-        }
+java {
+    def toolchainVersion = nodeProp("toolchain_version") ?: nodeProp("java_version")
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(Integer.parseInt(toolchainVersion))
     }
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
 
-    repositories {
-        // Add repositories to publish to here
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+    options.release = javaVersion
+}
+
+def buildAndCollect = tasks.register("buildAndCollect", Copy) {
+    group = "build version"
+    description = "Must run through 'build-<version>' or 'buildAll'"
+    def finalJar = noRemap ? shadowJar.archiveFile : remapJar.archiveFile
+    from(finalJar)
+    into(rootProject.layout.buildDirectory.dir("dist"))
+    dependsOn("build")
+}
+
+if (System.getProperty("idea.syncActive") == "true" || gradle.startParameter.taskNames.isEmpty() ||
+        gradle.startParameter.taskNames.any { it.contains("ideaSyncTask") }) {
+    apply plugin: "idea"
+    idea.module.excludeDirs += file("run")
+    afterEvaluate {
+        def keepAuthored = { dirs ->
+            dirs.findAll { !it.absolutePath.replace("\\", "/").contains("build/generated/stonecutter") }
+        }
+        sourceSets.all {
+            java.setSrcDirs(keepAuthored(java.srcDirs))
+            resources.setSrcDirs(keepAuthored(resources.srcDirs))
+        }
     }
 }

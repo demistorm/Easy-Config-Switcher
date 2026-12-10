@@ -1,0 +1,165 @@
+apply from: rootProject.file("replacements.gradle")
+
+def commonNodeProps = new Properties()
+def commonNodeFile = rootProject.file("versions/${project.name}/gradle.properties")
+if (commonNodeFile.exists()) commonNodeFile.withInputStream { commonNodeProps.load(it) }
+def nodeProp = { String key ->
+    (project.findProperty(key) ?: commonNodeProps.getProperty(key) ?: "").toString()
+}
+def javaVersion = Integer.parseInt(nodeProp("java_version"))
+def commonProject = rootProject.findProject(":${project.name}")
+
+apply plugin: "dev.architectury.loom"
+apply plugin: "architectury-plugin"
+apply plugin: "com.gradleup.shadow"
+
+java {
+    withSourcesJar()
+}
+
+version = "${project.name}-${rootProject.mod_version}"
+group = rootProject.maven_group + ".forge"
+base {
+    archivesName = rootProject.archives_base_name + "-forge"
+}
+
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+def mixinsSource = rootProject.file("src/main/resources/easyconfigswitcher.mixins.json")
+def processedMixins = stonecutter.process(mixinsSource, "build/processed/easyconfigswitcher.mixins.json")
+
+def processMixins = tasks.register("processMixinConfig") {
+    inputs.file(mixinsSource)
+    outputs.file(processedMixins)
+    doLast { stonecutter.process(mixinsSource, "build/processed/easyconfigswitcher.mixins.json") }
+}
+
+loom {
+    silentMojangMappingsLicense()
+
+    forge {
+        mixinConfig "easyconfigswitcher.mixins.json"
+    }
+}
+
+tasks.matching { it.name == "processResources" }.configureEach {
+    dependsOn processMixins
+}
+
+configurations {
+    common
+    shadowCommon
+    shadowLib
+
+    compileClasspath.extendsFrom common, shadowLib
+    runtimeClasspath.extendsFrom common, shadowLib
+    developmentForge.extendsFrom common
+}
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.name}"
+    mappings loom.layered() {
+        officialMojangMappings()
+    }
+
+    forge "net.minecraftforge:forge:${nodeProp('forge_version')}"
+
+    modImplementation "net.fabricmc:fabric-loader:${nodeProp('fabric_loader_version')}"
+
+    common(project(path: commonProject.path, configuration: "namedElements")) { transitive = false }
+    shadowCommon(project(path: commonProject.path, configuration: "transformProductionForge")) { transitive = false }
+
+    shadowLib "io.github.java-diff-utils:java-diff-utils:4.15"
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "minecraft_version", project.name
+    inputs.property "forge_version", nodeProp("forge_version")
+
+    filesMatching("META-INF/mods.toml") {
+        expand "version": inputs.properties.version,
+                "minecraft_version": inputs.properties.minecraft_version,
+                "forge_version": inputs.properties.forge_version
+    }
+
+    filesMatching("pack.mcmeta") {
+        expand "version": inputs.properties.version
+    }
+
+    from(processMixins)
+}
+
+jar {
+    archiveClassifier = "dev"
+}
+
+shadowJar {
+    exclude "architectury.common.json"
+    configurations = [project.configurations.shadowCommon, project.configurations.shadowLib]
+    relocate "com.github.difflib", "win.demistorm.easyconfigswitcher.shadow.difflib"
+    archiveClassifier = "dev-shadow"
+}
+
+remapJar {
+    input = shadowJar.archiveFile
+    dependsOn shadowJar
+    archiveClassifier = null
+}
+
+sourcesJar {
+    def commonSources = commonProject.tasks.named("sourcesJar")
+    dependsOn commonSources
+    from(commonSources.flatMap { it.archiveFile }.map { zipTree(it) })
+}
+
+components.java {
+    withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
+        skip()
+    }
+}
+
+java {
+    def toolchainVersion = nodeProp("toolchain_version") ?: nodeProp("java_version")
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(Integer.parseInt(toolchainVersion))
+    }
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+    options.release = javaVersion
+}
+
+def buildAndCollect = tasks.register("buildAndCollect", Copy) {
+    group = "build version"
+    description = "Must run through 'build-<version>' or 'buildAll'"
+    from(remapJar.archiveFile)
+    into(rootProject.layout.buildDirectory.dir("dist"))
+    dependsOn("build")
+}
+
+if (System.getProperty("idea.syncActive") == "true" || gradle.startParameter.taskNames.isEmpty() ||
+        gradle.startParameter.taskNames.any { it.contains("ideaSyncTask") }) {
+    apply plugin: "idea"
+    idea.module.excludeDirs += file("run")
+    afterEvaluate {
+        def keepAuthored = { dirs ->
+            dirs.findAll { !it.absolutePath.replace("\\", "/").contains("build/generated/stonecutter") }
+        }
+        sourceSets.all {
+            java.setSrcDirs(keepAuthored(java.srcDirs))
+            resources.setSrcDirs(keepAuthored(resources.srcDirs))
+        }
+    }
+}

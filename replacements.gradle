@@ -1,0 +1,82 @@
+stonecutter {
+    def toastLine = "mc.getToastManager().addToast(SystemToast.multiline(mc, SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, body));"
+
+    replacements.string(current.parsed >= "26") {
+        replace "public void render(GuiGraphics", "public void extractRenderState(GuiGraphicsExtractor"
+        replace "public void renderContent(GuiGraphics", "public void extractContent(GuiGraphicsExtractor"
+        replace "public void renderWidget(GuiGraphics", "public void extractWidgetRenderState(GuiGraphicsExtractor"
+        replace "protected void renderContents(GuiGraphics", "protected void extractContents(GuiGraphicsExtractor"
+        replace ".render(context", ".extractRenderState(context"
+        replace "this.renderDefaultSprite(", "this.extractDefaultSprite("
+        replace "this.renderDefaultLabel(", "this.extractDefaultLabel("
+        replace ".drawCenteredString(", ".centeredText("
+        replace ".drawString(", ".text("
+        replace ".hLine(", ".horizontalLine("
+        replace ".vLine(", ".verticalLine("
+        replace "protected void updateWidgetNarration(", "public void updateWidgetNarration("
+    }
+
+    replacements.regex(current.parsed >= "26") {
+        replace "\\bGuiGraphics\\b", "GuiGraphicsExtractor", "GuiGraphicsExtractor", "GuiGraphics"
+    }
+
+    replacements.string(current.parsed >= "26") {
+        include "**/TitleScreenMixin.java"
+        replace 'method = "render"', 'method = "extractRenderState"'
+    }
+
+    replacements.string(current.parsed >= "26.2") {
+        replace "client.setScreen(", "client.gui.setScreen("
+        replace toastLine, "SystemToast.add(mc.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, body);"
+    }
+
+    replacements.string(current.parsed > "1.20.1" && current.parsed <= "1.21.1") {
+        replace toastLine, "mc.getToasts().addToast(SystemToast.multiline(mc, SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, body));"
+    }
+
+    replacements.string(current.parsed <= "1.20.1") {
+        replace toastLine, "mc.getToasts().addToast(SystemToast.multiline(mc, SystemToast.SystemToastIds.PERIODIC_NOTIFICATION, title, body));"
+        replace "\"compatibilityLevel\": \"JAVA_21\"", "\"compatibilityLevel\": \"JAVA_17\""
+    }
+
+    replacements.string(current.parsed <= "1.21.1") {
+        replace "FMLEnvironment.getDist()", "FMLEnvironment.dist"
+    }
+
+    replacements.string(current.parsed <= "1.21.1") {
+        include "**/MultiLineEditBox.java"
+        replace "guiGraphics.textHighlight(xFrom, lineY - 1, xTo, lineY + LINE_HEIGHT - 2, true);",
+                "guiGraphics.fill(RenderType.guiTextHighlight(), xFrom, lineY - 1, xTo, lineY + LINE_HEIGHT - 2, -16776961);"
+        replace "lines.getFirst()", "lines.get(0)"
+        replace "switch (keyEvent.key()) {", "switch (keyCode) {"
+        replace "keyEvent.isCopy()", "Screen.isCopy(keyCode)"
+        replace "keyEvent.isPaste()", "Screen.isPaste(keyCode)"
+        replace "keyEvent.isCut()", "Screen.isCut(keyCode)"
+        replace "public void onClick(MouseButtonEvent mouseButtonEvent, boolean doubleClick) {",
+                "public void onClick(double mouseX, double mouseY) {"
+        replace "(int) mouseButtonEvent.x()", "(int) mouseX"
+        replace "(int) mouseButtonEvent.y()", "(int) mouseY"
+        replace "!doubleClick", "!pendingDoubleClick"
+        replace "protected void onDrag(MouseButtonEvent mouseButtonEvent, double dragX, double dragY) {",
+                "protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {"
+        replace "public void onRelease(MouseButtonEvent mouseButtonEvent) {",
+                "public void onRelease(double mouseX, double mouseY) {"
+    }
+
+    replacements.string(current.parsed <= "1.20.1") {
+        include "**/MultiLineEditBox.java"
+        replace "public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {",
+                "public boolean mouseScrolled(double mouseX, double mouseY, double amount) {"
+        replace "verticalAmount > 0", "amount > 0"
+        replace "StringUtil.isAllowedChatCharacter(", "SharedConstants.isAllowedChatCharacter("
+    }
+
+    replacements.string(current.parsed <= "1.21.1") {
+        include "**/ConfigScreen.java"
+        replace "new ArrayList<>(children())", "new ArrayList<>(PresetListWidget.this.children())"
+        replace "PresetListWidget.this.swap(currentIndex, newIndex);",
+                "Collections.swap(PresetListWidget.this.children(), currentIndex, newIndex);"
+        replace "for (PresetEntry entry : children()) {", "for (PresetEntry entry : PresetListWidget.this.children()) {"
+        replace "List<PresetEntry> entries = children();", "List<PresetEntry> entries = PresetListWidget.this.children();"
+    }
+}
