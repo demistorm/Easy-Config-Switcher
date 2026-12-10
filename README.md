@@ -1,7 +1,7 @@
 # Easy Config Switcher
 A simple tool to backup and switch between config profiles!
 
-Works particularily well for performance presets or resourcepack styles.
+Works particularily well for performance presets and/or resourcepack styles.
 
 ### Creating Presets:
 1. Have all Minecraft options/shaders/resourcepacks/mod settings
@@ -33,6 +33,7 @@ left.
 - The starred preset is considered the "Base" preset which contains a full copy of the saved configs.
 - When a base preset exists, the rest of the presets are derivative presets (they only contain the changes 
   compared to base).
+- **Fancy Menu** *is* supported (v2.1.0+), let me know if you have any compat issues!
 
 ## Contact
 For any questions/issues/ideas, feel free to contact me on [Discord](https://discord.gg/7uttzPbTGq) 
