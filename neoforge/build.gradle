@@ -86,7 +86,7 @@ dependencies {
     if (noRemap) {
         implementation fabricLoader
     } else {
-        modImplementation fabricLoader
+        compileOnly fabricLoader
     }
 
     if (noRemap) {

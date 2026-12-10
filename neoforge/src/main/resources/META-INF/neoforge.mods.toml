@@ -16,6 +16,7 @@ Support me on Ko-Fi: https://ko-fi.com/hstorm
 Discord: https://discord.gg/7uttzPbTGq
 '''
 logoFile = "ecs_icon.png"
+iconFile = "ecs_icon.png"
 
 [[dependencies.easyconfigswitcher]]
 modId = "neoforge"
