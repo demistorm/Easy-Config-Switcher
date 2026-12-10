@@ -30,6 +30,31 @@ stonecutter {
         replace toastLine, "SystemToast.add(mc.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, body);"
     }
 
+    replacements.string(current.parsed >= "26.3") {
+        include "**/MultiLineEditBox.java"
+        replace "case 257:", "case InputConstants.KEY_RETURN:"
+        replace "case 335:", "case InputConstants.KEY_NUMPADENTER:"
+        replace "case 262:", "case InputConstants.KEY_RIGHT:"
+        replace "case 263:", "case InputConstants.KEY_LEFT:"
+        replace "case 264:", "case InputConstants.KEY_DOWN:"
+        replace "case 265:", "case InputConstants.KEY_UP:"
+        replace "case 268:", "case InputConstants.KEY_HOME:"
+        replace "case 269:", "case InputConstants.KEY_END:"
+        replace "case 259:", "case InputConstants.KEY_BACKSPACE:"
+        replace "case 261:", "case InputConstants.KEY_DELETE:"
+    }
+
+    replacements.string(current.parsed >= "26.3") {
+        include "**/ConfigScreen.java"
+        replace "keyEvent.key() == 257", "keyEvent.key() == InputConstants.KEY_RETURN"
+        replace "keyEvent.key() == 335", "keyEvent.key() == InputConstants.KEY_NUMPADENTER"
+    }
+
+    replacements.string(current.parsed >= "26.3") {
+        include "**/TooltipEditScreen.java"
+        replace "keyEvent.key() == 256", "keyEvent.key() == InputConstants.KEY_ESCAPE"
+    }
+
     replacements.string(current.parsed > "1.20.1" && current.parsed <= "1.21.1") {
         replace toastLine, "mc.getToasts().addToast(SystemToast.multiline(mc, SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, body));"
     }

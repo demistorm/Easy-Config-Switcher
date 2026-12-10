@@ -24,8 +24,8 @@ The preset with the given name should now appear on the titlescreen!
 3. Click the update button on the chosen preset (looks like a pencil).
 
 ### Extra Details:
-- Up to 10 presets can be added, although the menu can start looking funny after 6 or 
-so depending on name length.
+- Up to 10 presets can be added by default (can be increased/decreased via config file), although the 
+menu can start looking funny after 6 or so depending on name length.
 - Preset names are capped at 15 characters to prevent issues.
 - The text above the presets (default: Easy Config Switcher) can be customized in the bottom
 left.

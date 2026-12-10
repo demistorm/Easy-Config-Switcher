@@ -12,7 +12,6 @@ import java.util.Optional;
 
 public final class PresetManager {
 
-    private static final int MAX_PRESETS = 10;
     private static final int MAX_NAME_LENGTH = 15;
     private static final Path GAME = Path.of("");
 
@@ -33,8 +32,9 @@ public final class PresetManager {
             return "A preset with this name already exists";
         }
 
-        if (ModConfig.INSTANCE.presets.size() >= MAX_PRESETS) {
-            return "Maximum number of presets (" + MAX_PRESETS + ") reached";
+        int maxPresets = ModConfig.getMaxPresets();
+        if (ModConfig.INSTANCE.presets.size() >= maxPresets) {
+            return "Maximum number of presets (" + maxPresets + ") reached";
         }
 
         boolean firstEver = ModConfig.INSTANCE.presets.isEmpty();
@@ -257,7 +257,7 @@ public final class PresetManager {
     }
 
     public static int getMaxPresets() {
-        return MAX_PRESETS;
+        return ModConfig.getMaxPresets();
     }
 
     public static int getMaxNameLength() {

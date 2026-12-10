@@ -1,6 +1,7 @@
 # Version 2.1.0
-- Switched title screen buttons to renderable widgets (allows editing with FancyMenu)
-- 
+- Added a `maxPresets` option to ecs-presets/mod-config.json to change the preset limit (default 10)
+- Added full **Fancy Menu** support to create custom buttons and/or move ECS's default ones
+- **26.4 support :)**
 
 # Version 2.0.0
 ### Moved new presets to a base/diff design

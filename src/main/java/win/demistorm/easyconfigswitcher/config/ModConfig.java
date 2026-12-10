@@ -12,12 +12,16 @@ import java.util.List;
 
 public final class ModConfig {
 
+    public static final int DEFAULT_MAX_PRESETS = 10;
+    private static final int MIN_MAX_PRESETS = 1;
+
     public static final class Data {
         public List<Preset> presets = new ArrayList<>();
         public String pendingPreset = null;
         public String currentPreset = null;
         public String basePreset = null;
         public String titleLabel = "Easy Config Switcher";
+        public int maxPresets = DEFAULT_MAX_PRESETS;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -43,20 +47,32 @@ public final class ModConfig {
     private static Data read() {
         try {
             if (Files.exists(CONFIG_FILE)) {
-                String json = Files.readString(CONFIG_FILE);
-                Data data = GSON.fromJson(json, Data.class);
-                if (data == null) {
-                    return new Data();
-                }
-                if (data.presets == null) {
-                    data.presets = new ArrayList<>();
-                }
-                return data;
+                return parse(Files.readString(CONFIG_FILE));
             }
         } catch (IOException e) {
             LOGGER.error("Failed to read Easy Config Switcher config, using defaults", e);
         }
         return new Data();
+    }
+
+    static Data parse(String json) {
+        Data data = GSON.fromJson(json, Data.class);
+        if (data == null) {
+            return new Data();
+        }
+        if (data.presets == null) {
+            data.presets = new ArrayList<>();
+        }
+        data.maxPresets = validMaxPresets(data.maxPresets);
+        return data;
+    }
+
+    private static int validMaxPresets(int value) {
+        if (value < MIN_MAX_PRESETS) {
+            LOGGER.warn("Invalid maxPresets value {}, using default {}", value, DEFAULT_MAX_PRESETS);
+            return DEFAULT_MAX_PRESETS;
+        }
+        return value;
     }
 
     private static void write() {
@@ -77,6 +93,7 @@ public final class ModConfig {
         INSTANCE.currentPreset = from.currentPreset;
         INSTANCE.basePreset = from.basePreset;
         INSTANCE.titleLabel = from.titleLabel != null && !from.titleLabel.isEmpty() ? from.titleLabel : "Easy Config Switcher";
+        INSTANCE.maxPresets = from.maxPresets;
     }
 
     public static void clearPendingPreset() {
@@ -119,5 +136,9 @@ public final class ModConfig {
     public static void setTitleLabel(String label) {
         INSTANCE.titleLabel = label;
         save();
+    }
+
+    public static int getMaxPresets() {
+        return INSTANCE.maxPresets;
     }
 }
