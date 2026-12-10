@@ -1,7 +1,7 @@
 package win.demistorm.easyconfigswitcher.client;
 
 //? if >=26.3
-import com.mojang.blaze3d.platform.InputConstants;
+//import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

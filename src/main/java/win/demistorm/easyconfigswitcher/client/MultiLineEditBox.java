@@ -1,7 +1,7 @@
 package win.demistorm.easyconfigswitcher.client;
 
 //? if >=26.3
-import com.mojang.blaze3d.platform.InputConstants;
+//import com.mojang.blaze3d.platform.InputConstants;
 //? if >=1.21.11
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 //? if <=1.21.1

@@ -109,7 +109,7 @@ public abstract class TitleScreenMixin {
                 EasyConfigSwitcher.LOGGER.debug("Created preset button '{}' at ({}, {})", preset.getName(), buttonX, buttonY);
 
                 ecs$presetButtons.add(widget);
-                ((ScreenAccessor) this).invokeAddRenderableOnly(widget.getButton());
+                ((ScreenAccessor) this).invokeAddRenderable(widget.getButton());
 
                 col++;
                 if (col >= COLUMNS) {
@@ -123,7 +123,7 @@ public abstract class TitleScreenMixin {
                 Component label = Component.literal(ModConfig.getTitleLabel());
                 int labelWidth = font.width(label);
                 int labelX = screen.width / 2 - labelWidth / 2;
-                ((ScreenAccessor) this).invokeAddRenderableOnly(
+                ((ScreenAccessor) this).invokeAddRenderable(
                         FancyMenuCompat.createLabel(labelX, ecs$labelY, labelWidth, font.lineHeight, label, font));
             }
 
@@ -163,6 +163,26 @@ public abstract class TitleScreenMixin {
     }
     *///?}
 
+    //? if >=26.4 {
+    /*@Inject(method = "mouseClicked", at = @At("HEAD"))
+    private void ecs$resetConfirmOnOutsideClick(MouseButtonEvent mouseButtonEvent, boolean bl, CallbackInfoReturnable<Boolean> cir) {
+        if (!mouseButtonEvent.isLeftMouse()) {
+            return;
+        }
+
+        for (PresetButtonWidget widget : ecs$presetButtons) {
+            if (widget.getButton().isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y())) {
+                return;
+            }
+        }
+
+        for (PresetButtonWidget widget : ecs$presetButtons) {
+            widget.onClickOutside();
+        }
+    }
+    *///?}
+
+    //? if <26.4 {
     @Inject(method = "render", at = @At("RETURN"))
     private void ecs$handleClickOutside(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
@@ -183,6 +203,7 @@ public abstract class TitleScreenMixin {
             }
         }
     }
+    //?}
 
     @Unique
     private int ecs$calculateButtonWidth(List<win.demistorm.easyconfigswitcher.config.Preset> presets) {

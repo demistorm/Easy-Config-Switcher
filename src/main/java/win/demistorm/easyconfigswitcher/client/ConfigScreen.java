@@ -1,7 +1,7 @@
 package win.demistorm.easyconfigswitcher.client;
 
 //? if >=26.3
-import com.mojang.blaze3d.platform.InputConstants;
+//import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -370,14 +370,14 @@ public final class ConfigScreen {
 
                 //? if >=1.21.11 {
                 @Override
-                public void renderContent(GuiGraphics context, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+                public void renderContent(GuiGraphics context, int mouseX, int mouseY, boolean hovered, float delta) {
                     int x = getX();
                     int y = getY();
                     int entryWidth = getWidth();
                     int entryHeight = getHeight();
                 //?} else {
                 /*@Override
-                public void render(GuiGraphics context, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+                public void render(GuiGraphics context, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float delta) {
                     int x = left;
                     int y = top;
                     int entryWidth = width;
@@ -393,15 +393,15 @@ public final class ConfigScreen {
                     int buttonY = y + (entryHeight - WIDGET_HEIGHT) / 2;
 
                     baseButton.setPosition(buttonX, buttonY);
-                    baseButton.render(context, mouseX, mouseY, tickDelta);
+                    baseButton.render(context, mouseX, mouseY, delta);
 
                     moveUpButton.setPosition(buttonX + 22, buttonY);
                     moveUpButton.active = currentIndex > 0;
-                    moveUpButton.render(context, mouseX, mouseY, tickDelta);
+                    moveUpButton.render(context, mouseX, mouseY, delta);
 
                     moveDownButton.setPosition(buttonX + 44, buttonY);
                     moveDownButton.active = currentIndex < entries.size() - 1;
-                    moveDownButton.render(context, mouseX, mouseY, tickDelta);
+                    moveDownButton.render(context, mouseX, mouseY, delta);
 
                     boolean isCurrent = preset.getName().equals(ModConfig.getCurrentPreset());
                     int nameColor = isCurrent ? 0xFF55FF55 : 0xFFFFFFFF;
@@ -415,19 +415,19 @@ public final class ConfigScreen {
 
                     int deleteX = x + entryWidth - 65;
                     deleteButton.setPosition(deleteX, rightButtonY);
-                    deleteButton.render(context, mouseX, mouseY, tickDelta);
+                    deleteButton.render(context, mouseX, mouseY, delta);
 
                     int updateX = deleteX - 25;
                     updateButton.setPosition(updateX, rightButtonY);
-                    updateButton.render(context, mouseX, mouseY, tickDelta);
+                    updateButton.render(context, mouseX, mouseY, delta);
 
                     int restartX = updateX - 60;
                     applyAndRestartButton.setPosition(restartX, rightButtonY);
-                    applyAndRestartButton.render(context, mouseX, mouseY, tickDelta);
+                    applyAndRestartButton.render(context, mouseX, mouseY, delta);
 
                     int tooltipX = restartX - 55;
                     editTooltipButton.setPosition(tooltipX, rightButtonY);
-                    editTooltipButton.render(context, mouseX, mouseY, tickDelta);
+                    editTooltipButton.render(context, mouseX, mouseY, delta);
                 }
 
                 //? if >=1.21.11 {
